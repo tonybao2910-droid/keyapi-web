@@ -119,6 +119,7 @@ code{background:#0d141f;padding:1px 5px;border-radius:6px;color:#9ecbff}
     <div class="acts" style="margin-top:12px">
       <button id="v-gen">⚡ Tạo key trên server</button>
       <button class="gh" id="v-refresh">🔄 Tải danh sách</button>
+      <button class="gh" id="v-import" title="Đẩy các key đã tạo offline (tab Tạo key) lên server để chúng hoạt động thật">⬆️ Nạp kho offline lên server</button>
     </div>
   </div>
   <div class="card">
@@ -275,6 +276,16 @@ $("v-test").onclick=srvTest;
 $("v-save").onclick=()=>{localStorage.setItem(LS.url,$("v-url").value.trim());localStorage.setItem(LS.pass,$("v-pass").value);toast("Đã lưu cấu hình");};
 $("v-gen").onclick=srvGen;
 $("v-refresh").onclick=()=>{srvTest().then(ok=>{if(ok)srvList();});};
+$("v-import").onclick=async()=>{
+  const items=(state.local||[]).map(x=>({key:x.key,days:x.days||30,max_devices:x.max_devices||1,note:x.note||""}));
+  if(!items.length)return toast("Kho offline trống — tạo key trước ở tab Tạo key");
+  if(!confirm(`Nạp ${items.length} key từ kho offline lên server?`))return;
+  try{
+    const j=await api("/admin/api/import",{method:"POST",body:JSON.stringify({keys:items})});
+    toast(`Đã nạp ${j.imported.length} · trùng ${j.duplicate.length} · lỗi ${j.invalid.length}`);
+    srvList();
+  }catch(e){toast("Lỗi: "+e.message);}
+};
 function dl(text,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
 
 $("v-url").value=localStorage.getItem(LS.url)||"";
