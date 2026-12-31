@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KeyAPI · Tạo key</title>
+<style>
+:root{--bg:#0b0f17;--card:#141b27;--card2:#1b2434;--bd:#243044;--fg:#e6edf7;--mut:#8fa3bf;--ok:#2ecc71;--warn:#f1c40f;--bad:#ff6b6b;--acc:#4c9aff}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0b0f17,#0e1522 40%,#0b0f17);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 12px 60px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;margin:14px 0 12px;flex-wrap:wrap}
+.tab{padding:9px 14px;border:1px solid var(--bd);border-radius:10px;background:#101825;cursor:pointer;font-size:14px}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#04101f;font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0d141f;color:var(--fg);font:14px/1.4 inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>div{flex:1 1 120px}
+button{padding:11px 16px;border-radius:10px;border:0;background:var(--acc);color:#04101f;font-weight:700;cursor:pointer;font-size:14px}
+button.gh{background:#1d2838;color:var(--fg);border:1px solid var(--bd);font-weight:600}
+button.dng{background:#2b1d23;color:var(--bad);border:1px solid #4a2530;font-weight:600}
+button:active{transform:scale(.98)}
+.keys{list-style:none;padding:0;margin:10px 0 0}
+.keys li{background:var(--card2);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.5px;word-break:break-all}
+.meta{font-size:12px;color:var(--mut);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.badge{padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.b-ok{background:#123524;color:var(--ok)}
+.b-exp{background:#3a2f10;color:var(--warn)}
+.b-off{background:#3a1a20;color:var(--bad)}
+.acts{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.acts button{padding:7px 11px;font-size:12.5px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#111c2c;border:1px solid var(--bd);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+details{margin-top:10px;color:var(--mut);font-size:13px}
+code{background:#0d141f;padding:1px 5px;border-radius:6px;color:#9ecbff}
+.empty{color:var(--mut);font-size:13.5px;text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔑 KeyAPI — Tạo &amp; quản lý key</h1>
+<div class="sub">Tạo key định dạng <code>TK-XXXX-XXXX-XXXX-XXXX</code> (kiểm tra checksum, 32 ký tự an toàn).</div>
+
+<div class="tabs">
+  <div class="tab on" data-t="gen">Tạo key</div>
+  <div class="tab" data-t="store">Kho key</div>
+  <div class="tab" data-t="srv">Máy chủ</div>
+</div>
+
+<!-- ---------------- GEN ---------------- -->
+<section id="t-gen">
+  <div class="card">
+    <div class="row">
+      <div><label>Số lượng</label><input id="g-count" type="number" value="1" min="1" max="200"></div>
+      <div><label>Số ngày</label><input id="g-days" type="number" value="30" min="1" max="3650"></div>
+      <div><label>Thiết bị / key</label><input id="g-dev" type="number" value="1" min="1" max="20"></div>
+    </div>
+    <label>Ghi chú</label>
+    <input id="g-note" placeholder="vd: khách Zalo — 0912xxx">
+    <div class="acts" style="margin-top:12px">
+      <button id="g-run">⚡ Tạo key ngay</button>
+      <button class="gh" id="g-copyall">📋 Copy hết</button>
+      <button class="gh" id="g-txt">⬇️ Tải .txt</button>
+    </div>
+    <details>
+      <summary>Key có dùng được với API server không?</summary>
+      Key tạo ở đây là <b>key chuẩn cùng định dạng</b> nhưng chưa nằm trong CSDL của server.
+      Muốn key chạy với <code>/api/v1/activate</code> thì dùng tab <b>Máy chủ</b> (tạo trực tiếp trên server) — hoặc import: server có
+      <code>POST /admin/api/gen</code> nhận <code>count/days/max_devices/note</code>.
+      Dạng key riêng (<code>TK-...</code>) chỉ dùng để bạn tự cấp phát offline.
+    </details>
+  </div>
+  <div class="card">
+    <b style="font-size:14px">Kết quả</b>
+    <ul class="keys" id="g-out"><li class="empty">Chưa tạo key nào</li></ul>
+  </div>
+</section>
+
+<!-- ---------------- STORE ---------------- -->
+<section id="t-store" hidden>
+  <div class="card">
+    <div class="row" style="align-items:end">
+      <div style="flex:2 1 220px"><label>Tìm kiếm</label><input id="s-q" placeholder="lọc theo key / ghi chú"></div>
+      <div><button class="gh" id="s-export">⬇️ Xuất JSON</button></div>
+      <div><button class="dng" id="s-clear">🗑 Xoá hết</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <b style="font-size:14px">Key đã lưu (trong máy này)</b>
+    <ul class="keys" id="s-list"></ul>
+  </div>
+</section>
+
+<!-- ---------------- SERVER ---------------- -->
+<section id="t-srv" hidden>
+  <div class="card">
+    <label>Địa chỉ server (vd <code>https://keyapi.onrender.com</code>)</label>
+    <input id="v-url" placeholder="https://...">
+    <label>Mật khẩu admin (ADMIN_PASSWORD)</label>
+    <input id="v-pass" type="password" placeholder="••••••••">
+    <div class="acts" style="margin-top:12px">
+      <button id="v-test">🔌 Kiểm tra kết nối</button>
+      <button class="gh" id="v-save">💾 Lưu</button>
+    </div>
+    <div id="v-stat" class="meta" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <label>Tạo key trên server (key chạy thật với API)</label>
+    <div class="row">
+      <div><label>Số lượng</label><input id="v-count" type="number" value="1" min="1" max="100"></div>
+      <div><label>Số ngày</label><input id="v-days" type="number" value="30" min="1" max="3650"></div>
+      <div><label>Thiết bị</label><input id="v-dev" type="number" value="1" min="1" max="20"></div>
+    </div>
+    <label>Ghi chú</label><input id="v-note">
+    <div class="acts" style="margin-top:12px">
+      <button id="v-gen">⚡ Tạo key trên server</button>
+      <button class="gh" id="v-refresh">🔄 Tải danh sách</button>
+    </div>
+  </div>
+  <div class="card">
+    <b style="font-size:14px">Key trên server</b>
+    <ul class="keys" id="v-list"><li class="empty">Chưa kết nối server</li></ul>
+  </div>
+</section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const LS={keys:"kg_keys",url:"kg_url",pass:"kg_pass"};
+const $=id=>document.getElementById(id);
+let state={local:JSON.parse(localStorage.getItem(LS.keys)||"[]"), server:[]};
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1800);}
+async function sha256hex(s){
+  const b=new TextEncoder().encode(s);
+  const h=await crypto.subtle.digest("SHA-256",b);
+  return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function genKey(){
+  const rb=crypto.getRandomValues(new Uint8Array(15));
+  let body="";for(let i=0;i<15;i++){let v=rb[i];while(v>=224){v=crypto.getRandomValues(new Uint8Array(1))[0];}body+=AB[v%32];}
+  const hex=await sha256hex(body);
+  const idx=Number(BigInt("0x"+hex)%BigInt(AB.length));
+  const s=body+AB[idx];
+  return "TK-"+s.match(/.{1,4}/g).join("-");
+}
+function checksumOK(k){
+  let s=(k||"").trim().toUpperCase();if(s.startsWith("TK-"))s=s.slice(3);
+  s=s.replace(/[- ]/g,"");if(s.length!==16)return false;
+  return sha256hex(s.slice(0,15)).then(hex=>AB[Number(BigInt("0x"+hex)%BigInt(AB.length))]===s[15]);
+}
+function status(k){
+  if(k.revoked)return["revoked","Đã thu hồi","b-off"];
+  const left=Math.floor((k.expires_at-Date.now()/1000)/86400);
+  if(k.expires_at*1000<Date.now())return["expired","Hết hạn "+Math.abs(left)+"d","b-exp"];
+  return["active","Còn "+left+" ngày","b-ok"];
+}
+function fmt(ts){const d=new Date(ts*1000);return d.toLocaleDateString("vi-VN");}
+
+async function doGenLocal(){
+  const n=Math.max(1,Math.min(+$("g-count").value||1,200));
+  const days=Math.max(1,Math.min(+$("g-days").value||30,3650));
+  const dev=Math.max(1,Math.min(+$("g-dev").value||1,20));
+  const note=$("g-note").value.trim();
+  const made=[];
+  for(let i=0;i<n;i++){
+    const key=await genKey();
+    const item={key,created_at:Math.floor(Date.now()/1000),expires_at:Math.floor(Date.now()/1000)+days*86400,max_devices:dev,note,revoked:0};
+    made.push(item);state.local.unshift(item);
+  }
+  localStorage.setItem(LS.keys,JSON.stringify(state.local.slice(0,1000)));
+  renderGen(made);renderStore();
+  toast("Đã tạo "+n+" key");
+}
+function keyChip(k,extra){
+  const [st,txt,cls]=status(k);
+  const li=document.createElement("li");
+  li.innerHTML=`<div class="k">${k.key}</div>
+    <div class="meta"><span class="badge ${cls}">${txt}</span>
+    <span>HH: ${fmt(k.expires_at)}</span><span>${k.max_devices} thiết bị</span>${k.note?`<span>📝 ${escapeHtml(k.note)}</span>`:""}${k.id?`#${k.id}`:""}</div>`;
+  const acts=document.createElement("div");acts.className="acts";
+  acts.innerHTML=`<button class="gh" data-act="copy">📋 Copy</button>`+extra;
+  li.appendChild(acts);return li;
+}
+function escapeHtml(s){return (s+"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function renderGen(list){
+  const ul=$("g-out");ul.innerHTML="";
+  if(!list.length){ul.innerHTML='<li class="empty">Chưa tạo key nào</li>';return;}
+  list.forEach(k=>ul.appendChild(keyChip(k,"")));
+  ul.querySelectorAll("button[data-act=copy]").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.closest("li").querySelector(".k").textContent);toast("Đã copy");});
+}
+function renderStore(){
+  const q=($("s-q").value||"").toUpperCase();
+  const ul=$("s-list");ul.innerHTML="";
+  const rows=state.local.filter(k=>!q||k.key.includes(q)||(k.note||"").toUpperCase().includes(q));
+  if(!rows.length){ul.innerHTML='<li class="empty">Chưa có key nào</li>';return;}
+  rows.forEach((k,i)=>{
+    const li=keyChip(k,`<button class="gh" data-act="ext">+30 ngày</button><button class="dng" data-act="del">Xoá</button>`);
+    li.querySelector("[data-act=del]").onclick=()=>{state.local=state.local.filter(x=>x.key!==k.key);localStorage.setItem(LS.keys,JSON.stringify(state.local));renderStore();toast("Đã xoá");};
+    li.querySelector("[data-act=ext]").onclick=()=>{k.expires_at=Math.max(k.expires_at,Math.floor(Date.now()/1000))+30*86400;localStorage.setItem(LS.keys,JSON.stringify(state.local));renderStore();toast("+30 ngày");};
+    li.querySelector("[data-act=copy]").onclick=()=>{navigator.clipboard.writeText(k.key);toast("Đã copy");};
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- server mode ---------- */
+function srvConf(){
+  const url=($("v-url").value||localStorage.getItem(LS.url)||"").replace(/\/+$/,"");
+  const pass=$("v-pass").value||localStorage.getItem(LS.pass)||"";
+  return {url,pass};
+}
+async function api(path,opts={}){
+  const {url,pass}=srvConf();
+  if(!url)throw new Error("Chưa nhập địa chỉ server");
+  const r=await fetch(url+path,{...opts,headers:{"Content-Type":"application/json","X-Admin-Pass":pass,...(opts.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.ok===false)throw new Error(j.error||("HTTP "+r.status));
+  return j;
+}
+async function srvTest(){
+  try{
+    const s=await api("/admin/api/stats");
+    $("v-stat").innerHTML=`<span class="badge b-ok">Đã kết nối</span> <span>Tổng ${s.total} key · hoạt động ${s.active} · hết hạn ${s.expired} · thu hồi ${s.revoked} · thiết bị ${s.devices}</span>`;
+    toast("Kết nối OK");
+    return true;
+  }catch(e){$("v-stat").innerHTML=`<span class="badge b-off">Lỗi</span> <span>${escapeHtml(e.message)}</span>`;toast("Lỗi: "+e.message);return false;}
+}
+async function srvList(){
+  try{
+    const j=await api("/admin/api/keys");
+    state.server=j.keys||[];
+    const ul=$("v-list");ul.innerHTML="";
+    if(!state.server.length){ul.innerHTML='<li class="empty">Server chưa có key nào</li>';return;}
+    state.server.forEach(k=>{
+      const li=keyChip(k,`<button class="gh" data-act="ext">+30 ngày</button><button class="gh" data-act="rst">🔄 Reset máy</button><button class="gh" data-act="rev">${k.status==="revoked"?"Mở khoá":"Thu hồi"}</button><button class="dng" data-act="del">Xoá</button>`);
+      li.querySelector("[data-act=copy]").onclick=()=>{navigator.clipboard.writeText(k.key);toast("Đã copy");};
+      li.querySelector("[data-act=ext]").onclick=async()=>{await api(`/admin/api/key/${k.id}/extend`,{method:"POST",body:JSON.stringify({days:30})});srvList();};
+      li.querySelector("[data-act=rst]").onclick=async()=>{await api(`/admin/api/key/${k.id}/reset`,{method:"POST",body:"{}"});srvList();toast("Đã reset thiết bị");};
+      li.querySelector("[data-act=rev]").onclick=async()=>{await api(`/admin/api/key/${k.id}/revoke`,{method:"POST",body:JSON.stringify({revoked:k.status!=="revoked"})});srvList();};
+      li.querySelector("[data-act=del]").onclick=async()=>{if(!confirm("Xoá key "+k.key+"?"))return;await api(`/admin/api/key/${k.id}/delete`,{method:"POST",body:"{}"});srvList();};
+      ul.appendChild(li);
+    });
+  }catch(e){$("v-list").innerHTML=`<li class="empty">${escapeHtml(e.message)}</li>`;}
+}
+async function srvGen(){
+  try{
+    const body={count:Math.max(1,Math.min(+$("v-count").value||1,100)),days:+$("v-days").value||30,max_devices:+$("v-dev").value||1,note:$("v-note").value.trim()};
+    const j=await api("/admin/api/gen",{method:"POST",body:JSON.stringify(body)});
+    toast("Đã tạo "+j.keys.length+" key trên server");
+    const ul=$("g-out");ul.innerHTML="";
+    j.keys.forEach(k=>{const li=keyChip({key:k,expires_at:Math.floor(Date.now()/1000)+body.days*86400,max_devices:body.max_devices,note:body.note},"");li.querySelector("[data-act=copy]").onclick=()=>{navigator.clipboard.writeText(k);toast("Đã copy");};ul.appendChild(li);});
+    srvList();
+  }catch(e){toast("Lỗi: "+e.message);}
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+  ["gen","store","srv"].forEach(n=>$("t-"+n).hidden=(n!==t.dataset.t));
+  if(t.dataset.t==="srv"&&srvConf().url)srvTest().then(ok=>{if(ok)srvList();});
+});
+$("g-run").onclick=doGenLocal;
+$("g-copyall").onclick=()=>{const t=[...document.querySelectorAll("#g-out .k")].map(e=>e.textContent).join("\n");if(!t)return toast("Chưa có key");navigator.clipboard.writeText(t);toast("Đã copy tất cả");};
+$("g-txt").onclick=()=>{const t=[...document.querySelectorAll("#g-out .k")].map(e=>e.textContent).join("\n");if(!t)return toast("Chưa có key");dl(t,"keys.txt");};
+$("s-q").oninput=renderStore;
+$("s-export").onclick=()=>{if(!state.local.length)return toast("Chưa có key");dl(JSON.stringify(state.local,null,2),"keys.json");};
+$("s-clear").onclick=()=>{if(!confirm("Xoá toàn bộ key đã lưu trong máy này?"))return;state.local=[];localStorage.setItem(LS.keys,"[]");renderStore();toast("Đã xoá hết");};
+$("v-test").onclick=srvTest;
+$("v-save").onclick=()=>{localStorage.setItem(LS.url,$("v-url").value.trim());localStorage.setItem(LS.pass,$("v-pass").value);toast("Đã lưu cấu hình");};
+$("v-gen").onclick=srvGen;
+$("v-refresh").onclick=()=>{srvTest().then(ok=>{if(ok)srvList();});};
+function dl(text,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
+
+$("v-url").value=localStorage.getItem(LS.url)||"";
+$("v-pass").value=localStorage.getItem(LS.pass)||"";
+renderStore();
+</script>
+</body>
+</html>
